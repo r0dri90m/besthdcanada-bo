@@ -1,0 +1,20 @@
+// Teste de acesso à Creators API: busca um produto e diz se funcionou. Não manda nada para o Buffer.
+import fs from 'node:fs/promises';
+import { amazon, login, clean } from './amazon.mjs';
+
+const cfg = JSON.parse(await fs.readFile('config.json', 'utf8'));
+try {
+  const { version } = await login();
+  console.log(`Login OK (credencial versão ${version}).`);
+  const r = await amazon('getItems', {
+    itemIds: ['B0FLYDWQDZ'], itemIdType: 'ASIN', partnerTag: cfg.amazonTag,
+    resources: ['itemInfo.title', 'offersV2.listings.price'],
+  });
+  const item = r.itemsResult?.items?.[0];
+  if (!item) throw new Error('A Amazon não devolveu o produto: ' + clean(JSON.stringify(r)));
+  console.log('FUNCIONOU:', item.itemInfo?.title?.displayValue);
+  console.log('Preço:', item.offersV2?.listings?.[0]?.price?.money?.displayAmount || 'não veio');
+} catch (e) {
+  console.error('NÃO FUNCIONOU:', clean(e.message));
+  process.exitCode = 1;
+}
