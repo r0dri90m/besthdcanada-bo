@@ -63,7 +63,7 @@ function captionEN(d){const P=d.p!=null?(d.lang==='en'?'about $':'cerca de $')+M
  if(id==='ate25')L=[`Under $25 find 💸 ${d.title}: ${P}`+(d.pct?` (${d.pct}% off)`:''),d.why,'',"👉 Comment DEAL and I'll DM you the link",...A];
  else if(id==='menor'||d.low)L=[`⚠️ LOWEST PRICE EVER: ${d.title} just hit ${P}. Checked the price history, it's never been this low.`,d.why,'','👉 Link in bio and stories',...A];
  else if(id==='datas')L=[`🎁 BOXING DAY: ${d.title}`+(d.pct?` ${d.pct}% off, now ${P}`:` ${P}`),d.why,'','Posting the best deals all day in stories. Turn on notifications 🔔',...A];
- else L=[`🔥 ${d.title} for ${P}`+(d.pct?` (${d.pct}% off)`:''),d.why,'',`👉 Link in bio, stories and the "${d.name}" highlight`,...A];
+ else L=[`🔥 ${d.title} for ${P}`+(d.pct?` (${d.pct}% off)`:''),d.why,'',`👉 Link in bio and stories`,...A];
  return L.filter(x=>x!=null).join('\n').replace(/\n{3,}/g,'\n\n')+'\n\n'+tagsFor(d)}
 export function caption(d) {
   if (d.lang === 'en') return captionEN(d);
