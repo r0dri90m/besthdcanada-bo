@@ -1,0 +1,27 @@
+[
+  {
+    "asin": "B0FLYDWQDZ",
+    "title": "Ray-Ban Meta (Gen 2), Wayfarer Large, Matte Black",
+    "price": "419.25",
+    "old": "475.97",
+    "series": "tech",
+    "why": "Hands-free photos, video, calls and music, now with 2x the battery life.",
+    "image": "https://m.media-amazon.com/images/I/51aLztXp3HL._AC_SL1000_.jpg",
+    "link": "https://link.amazon/B00M9qRmg",
+    "at": "2026-12-23T10:00:00-05:00",
+    "post": true,
+    "story": true
+  },
+  {
+    "asin": "B0EXAMPLE1",
+    "title": "Noise Cancelling Bluetooth Headphones, 40h Battery",
+    "price": "49.99",
+    "old": "89.99",
+    "series": "tech",
+    "why": "Blocks out bus noise and the battery lasts all week.",
+    "image_file": "exemplo/headphones.png",
+    "at": "2099-01-01T09:00:00-05:00",
+    "post": true,
+    "story": true
+  }
+]
