@@ -2,5 +2,6 @@
   "handle": "@besthdcanada",
   "lang": "en",
   "logo": "logo.png",
+  "linkInBio": false,
   "maxPerRun": 3
 }

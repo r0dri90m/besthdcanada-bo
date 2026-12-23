@@ -6,7 +6,7 @@ const UP = 'https://uploads.buffer.com/uploads';
 const key = () => { const k = process.env.BUFFER_API_KEY; if (!k) throw new Error('Falta o secret BUFFER_API_KEY'); return k; };
 const auth = () => ({ Authorization: `Bearer ${key()}` });
 
-async function gql(query, variables = {}) {
+export async function gql(query, variables = {}) {
   const res = await fetch(API, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
   if (res.status === 401 || res.status === 403) throw new Error('Chave do Buffer recusada (vencida ou apagada). Crie outra e atualize o secret BUFFER_API_KEY.');
   const json = await res.json().catch(() => ({}));
@@ -33,7 +33,7 @@ export async function bufferIds() {
 }
 
 // Sobe a imagem direto do robô (o repositório pode ser privado).
-async function upload(buf, filename) {
+export async function upload(buf, filename) {
   const { org } = await bufferIds();
   const meta = `filename ${Buffer.from(filename).toString('base64')},organizationId ${Buffer.from(org).toString('base64')}`;
   const res = await fetch(UP, { method: 'POST', headers: { ...auth(), 'Tus-Resumable': '1.0.0', 'Content-Type': 'application/offset+octet-stream', 'Upload-Length': String(buf.length), 'Upload-Metadata': meta }, body: buf });

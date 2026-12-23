@@ -52,7 +52,8 @@ export function dealData(deal, cfg = {}) {
   const lang = deal.lang || cfg.lang || 'en', sid = SERIES[deal.series] ? deal.series : 'hot', S = { id: sid, ...SERIES[sid] };
   const p = num(deal.price), o = num(deal.old), ok = p != null && o != null && o > p;
   const style = PRICE_STYLES.includes(deal.priceStyle) ? deal.priceStyle : 'approx';
-  return { style, price: priceParts(p, style, lang), foot: priceFoot(style, lang, ok), lang, L: TX[lang], S, name: S[lang], p, o: ok ? o : null, pct: ok ? Math.round((1 - p / o) * 100) : 0, eco: ok ? o - p : 0,
+  const linkInBio = !!(deal.linkInBio ?? cfg.linkInBio);
+  return { linkInBio, style, price: priceParts(p, style, lang), foot: priceFoot(style, lang, ok), lang, L: TX[lang], S, name: S[lang], p, o: ok ? o : null, pct: ok ? Math.round((1 - p / o) * 100) : 0, eco: ok ? o - p : 0,
     title: String(deal.title || '').trim(), why: String(deal.why || '').trim(), low: !!deal.low || deal.series === 'menor', handle: deal.handle || cfg.handle || '' };
 }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
@@ -69,13 +70,13 @@ function disclaimer(c, d, W, y, size) { c.fillStyle = '#555'; c.textAlign = 'cen
 
 export function renderPost(d, img, logo) {
   const W = 1080, H = 1350, cv = createCanvas(W, H), c = cv.getContext('2d');
-  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 165, 124); photo(c, img, 120, 230, 840, 640); lowSeal(c, d, 120, 810); nameLine(c, d, W, 935, 38); priceBlock(c, d, 90, 1040, 0.85, 490); dealPill(c, d.L.bio, 600, 1010, 104); handlePill(c, d, logo, W, 1195, 64); disclaimer(c, d, W, 1296, 24);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 165, 124); photo(c, img, 120, 230, 840, 640); lowSeal(c, d, 120, 810); nameLine(c, d, W, 935, 38); priceBlock(c, d, 90, 1040, 0.85, d.linkInBio ? 490 : 900); if (d.linkInBio) dealPill(c, d.L.bio, 600, 1010, 104); handlePill(c, d, logo, W, 1195, 64); disclaimer(c, d, W, 1296, 24);
   return cv.toBuffer('image/jpeg', 92);
 }
-// No stories automático a API não põe a figurinha de link, então a arte já diz "link in bio".
+// No stories automático a API não põe a figurinha de link, então a arte pode dizer "link in bio" (config.json > linkInBio).
 export function renderStory(d, img, logo) {
   const W = 1080, H = 1920, cv = createCanvas(W, H), c = cv.getContext('2d');
-  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 380, 150); photo(c, img, 90, 450, 900, 730); lowSeal(c, d, 110, 1110); nameLine(c, d, W, 1255, 42); priceBlock(c, d, 90, 1370, 1, 500); dealPill(c, d.L.bio, 610, 1340, 120); handlePill(c, d, logo, W, 1620, 84); disclaimer(c, d, W, 1760, 26);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 380, 150); photo(c, img, 90, 450, 900, 730); lowSeal(c, d, 110, 1110); nameLine(c, d, W, 1255, 42); priceBlock(c, d, 90, 1370, 1, d.linkInBio ? 500 : 900); if (d.linkInBio) dealPill(c, d.L.bio, 610, 1340, 120); handlePill(c, d, logo, W, 1620, 84); disclaimer(c, d, W, 1760, 26);
   return cv.toBuffer('image/jpeg', 92);
 }
 function tagsFor(d) { const t = (d.lang === 'en' ? ['#amazonfinds', '#amazoncanada', '#canadadeals'] : ['#promocoescanada', '#achadosamazon', '#brasileirosnocanada']).concat(d.S.tag, '#amazonca'); return [...new Set(t)].slice(0, 5).join(' '); }
@@ -84,7 +85,7 @@ function captionEN(d){const P=d.price.text,A=[d.foot,'#ad As an Amazon Associate
  else if(id==='menor'||d.low)L=[`⚠️ LOWEST PRICE EVER: ${d.title} is now ${P}. Checked the price history, it's never been this low.`,d.why,'','👉 Link in bio and stories',...A];
  else if(id==='datas')L=[`🎁 BOXING DAY: ${d.title}`+(d.pct?` ${d.pct}% off, now ${P}`:` ${P}`),d.why,'','Posting the best deals all day in stories. Turn on notifications 🔔',...A];
  else L=[`🔥 ${d.title} for ${P}`+(d.pct?` (${d.pct}% off)`:''),d.why,'',`👉 Link in bio and stories`,...A];
- return L.filter(x=>x!=null).join('\n').replace(/\n{3,}/g,'\n\n')+'\n\n'+tagsFor(d)}
+ return L.filter(x=>x!=null&&(d.linkInBio||!x.startsWith('👉 Link'))).join('\n').replace(/\n{3,}/g,'\n\n')+'\n\n'+tagsFor(d)}
 export function caption(d) {
   if (d.lang === 'en') return captionEN(d);
   const P=d.price.text;
@@ -92,6 +93,6 @@ export function caption(d) {
   const L = d.lang === 'en'
     ? [`🔥 ${d.title} for ${P}` + (d.pct ? ` (${d.pct}% off)` : ''), '', d.why, '', '👉 Link in bio and stories', d.foot, '#ad As an Amazon Associate I earn from qualifying purchases.', '', [...new Set(tags)].slice(0, 5).join(' ')]
     : [`🔥 ${d.title} por ${P}` + (d.pct ? ` (${d.pct}% off)` : ''), '', d.why, '', '👉 Link na bio e nos stories', d.foot, '#ad | Link de afiliado: posso ganhar comissão sem custo extra para você.', '', [...new Set(tags)].slice(0, 5).join(' ')];
-  return L.join('\n').replace(/\n{3,}/g, '\n\n');
+  return L.filter(x => d.linkInBio || !x.startsWith('👉 Link')).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 export { loadImage, PRICE_STYLES };
