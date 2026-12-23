@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
-import { dealData, renderPost, renderStory, caption, loadImage } from './render.mjs';
+import { PRICE_STYLES, dealData, renderPost, renderStory, caption, loadImage } from './render.mjs';
 import { draftToBuffer } from './buffer.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -24,7 +24,11 @@ const logo = cfg.logo ? await loadImage(path.join(root, cfg.logo)).catch(() => n
 await fs.mkdir(path.join(root, 'public'), { recursive: true });
 const made = [];
 for (const deal of due) {
-  const key = keyOf(deal), d = dealData(deal, cfg);
+  const key = keyOf(deal);
+  // O formato do preço alterna a cada oferta; "priceStyle" no deals.json escolhe um à mão.
+  const saved = state[key] || (state[key] = {});
+  saved.style = deal.priceStyle || saved.style || PRICE_STYLES[(Object.keys(state).length - 1) % PRICE_STYLES.length];
+  const d = dealData({ ...deal, priceStyle: saved.style }, cfg);
   const img = await loadImage(deal.image_file ? path.join(root, deal.image_file) : Buffer.from(await (await fetch(safeUrl(deal.image))).arrayBuffer()));
   const files = {};
   if (deal.post !== false) { files.post = `public/${key}-post.jpg`; await fs.writeFile(path.join(root, files.post), renderPost(d, img, logo)); }
@@ -38,7 +42,7 @@ let failed = false;
 for (const { deal, key, d, files } of made) {
   const st = state[key] || {};
   try {
-    const alt = `${d.title} ${d.p != null ? '$' + d.p.toFixed(2) : ''}`.trim();
+    const alt = `${d.title} ${d.price.text}`.trim();
     if (files.post && !st.post) st.post = await draftToBuffer({ image: await fs.readFile(path.join(root, files.post)), filename: path.basename(files.post), caption: deal.caption || caption(d), type: 'post', altText: alt });
     if (files.story && !st.story) st.story = await draftToBuffer({ image: await fs.readFile(path.join(root, files.story)), filename: path.basename(files.story), type: 'story', altText: alt });
     st.done = true; st.at = new Date().toISOString();
