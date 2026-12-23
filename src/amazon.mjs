@@ -7,7 +7,8 @@ const AUTH = {
   '2.1': { url: 'https://creatorsapi.auth.us-east-1.amazoncognito.com/oauth2/token', scope: 'creatorsapi/default', json: false },
 };
 
-const env = n => (process.env[n] || '').trim();
+// Perdoa colagem com rótulo, espaços ou quebras de linha: pega só o código "amzn1..." ou, sem ele, tira os espaços.
+const env = n => { const v = (process.env[n] || '').trim(); return v.match(/amzn1\.(?:application-oa2-client|oa2-cs)\.[A-Za-z0-9._-]+/)?.[0] || v.replace(/\s+/g, ''); };
 // Nunca deixa a credencial aparecer no log.
 export function clean(text) {
   let t = String(text);
