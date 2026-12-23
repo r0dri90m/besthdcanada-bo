@@ -1,0 +1,25 @@
+name: Oferta por issue
+on:
+  issues:
+    types: [opened, reopened]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  oferta:
+    # repositório público: só issues do dono
+    if: github.event.issue.user.login == 'r0dri90m' && (startsWith(github.event.issue.title, 'Oferta:') || startsWith(github.event.issue.title, 'Teste:'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: |
+          git config user.name "robo-ofertas"
+          git config user.email "robo-ofertas@users.noreply.github.com"
+      - run: node src/issue.mjs
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          IG_HANDLE: besthdcanada

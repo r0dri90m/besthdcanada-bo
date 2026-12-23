@@ -31,6 +31,7 @@ Por enquanto roda só pelo botão "Run workflow". O agendamento de hora em hora 
   - `asin`, `title`, `price`, `old` (preço antes), `series` (hot, daily, ate25, casa, tech, familia, menor, datas), `why` (uma frase), `image` (link da foto, começa com `https://m.media-amazon.com/`), `at` (a partir de quando mandar, ex.: `2026-12-26T09:00:00-05:00`), `post` e `story` (true ou false).
   - **Commit changes**. Na próxima rodada, os rascunhos aparecem no Buffer.
 - **Formato do preço:** alterna sozinho a cada oferta: "~$45", "Under $45", "Only $44.99" e "$44.99". Para escolher um, ponha `priceStyle` no bloco da oferta: `approx`, `under`, `only` ou `exact`.
+- **Direto da Amazon:** o favorito "Oferta → Buffer" (botão no Gerador de ofertas) abre uma issue preenchida. Clique em **Create**: o robô (`.github/workflows/oferta.yml`) cria os rascunhos e fecha a issue com o link de afiliado. Só vale para issues do dono do repositório.
 - **Atalho:** o favorito "Oferta → Gerador" copia `asin`, `title`, `price`, `old` e `imgUrl` (use esse como `image`).
 - **Trocar a logo:** substitua `logo.png` (quadrada).
 - **"Link in bio":** está desligado na arte e na legenda. Para religar, mude `linkInBio` para `true` no `config.json`.
