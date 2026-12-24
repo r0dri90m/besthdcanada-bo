@@ -5,7 +5,6 @@ on:
 permissions:
   contents: write
   issues: write
-  pages: write
 jobs:
   oferta:
     # repositório público: só issues do dono
@@ -24,9 +23,3 @@ jobs:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           IG_HANDLE: besthdcanada
-      # o GitHub não atualiza a página sozinho quando quem grava é o robô
-      - if: always()
-        continue-on-error: true
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-        env:
-          GH_TOKEN: ${{ github.token }}

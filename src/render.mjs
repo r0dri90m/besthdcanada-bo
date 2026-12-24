@@ -53,7 +53,7 @@ export function dealData(deal, cfg = {}) {
   const p = num(deal.price), o = num(deal.old), ok = p != null && o != null && o > p;
   const style = PRICE_STYLES.includes(deal.priceStyle) ? deal.priceStyle : 'approx';
   const linkInBio = !!(deal.linkInBio ?? cfg.linkInBio);
-  return { n: deal.n || 0, linkInBio, style, price: priceParts(p, style, lang), foot: priceFoot(style, lang, ok), lang, L: TX[lang], S, name: S[lang], p, o: ok ? o : null, pct: ok ? Math.round((1 - p / o) * 100) : 0, eco: ok ? o - p : 0,
+  return { linkInBio, style, price: priceParts(p, style, lang), foot: priceFoot(style, lang, ok), lang, L: TX[lang], S, name: S[lang], p, o: ok ? o : null, pct: ok ? Math.round((1 - p / o) * 100) : 0, eco: ok ? o - p : 0,
     title: String(deal.title || '').trim(), why: String(deal.why || '').trim(), low: !!deal.low || deal.series === 'menor', handle: deal.handle || cfg.handle || '' };
 }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
@@ -65,19 +65,18 @@ function nameLine(c, d, W, y, size) { c.fillStyle = '#4a4a4a'; c.font = F(600, s
 function priceBlock(c, d, x, y, k, maxW) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = RED; let yy = y; if (d.pct) { c.font = F(900, 90 * k); c.fillText(`${d.pct}% ${d.L.off}`, x, yy); yy += 130 * k; } drawPrice(c, d.price, x, yy, k, maxW); }
 function linkIcon(c, x, y, r) { c.save(); c.strokeStyle = '#fff'; c.lineWidth = r * 0.28; c.translate(x, y); c.rotate(-Math.PI / 4); rr(c, -r * 1.15, -r * 0.45, r * 1.3, r * 0.9, r * 0.45); c.stroke(); rr(c, -r * 0.15, -r * 0.45, r * 1.3, r * 0.9, r * 0.45); c.stroke(); c.restore(); }
 function dealPill(c, text, x, y, h) { c.font = F(700, h * 0.4); const w = c.measureText(text).width + h * 1.5; c.fillStyle = INK; rr(c, x, y, w, h, h * 0.28); c.fill(); linkIcon(c, x + h * 0.55, y + h / 2, h * 0.2); c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, x + h, y + h / 2 + 2); }
-function dealNumber(c, d, x, y, size) { if (!d.linkInBio || !d.n) return; c.font = F(900, size); c.fillStyle = INK; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(`Deal #${d.n}`, x, y); }
 function handlePill(c, d, logo, W, y, h) { const t = d.handle ? (d.handle.startsWith('@') ? d.handle : '@' + d.handle) : ''; if (!t) return; c.font = F(800, h * 0.5); const lw = logo ? h * 0.8 + 14 : 0, w = c.measureText(t).width + h + lw, x = (W - w) / 2; c.fillStyle = '#fde3e1'; rr(c, x, y, w, h, h / 2); c.fill(); if (logo) { c.save(); c.beginPath(); c.arc(x + h * 0.8, y + h / 2, h * 0.4, 0, 7); c.clip(); c.drawImage(logo, x + h * 0.4, y + h * 0.1, h * 0.8, h * 0.8); c.restore(); } c.fillStyle = INK; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(t, x + h * 0.5 + lw, y + h / 2 + 2); }
 function disclaimer(c, d, W, y, size) { c.fillStyle = '#555'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = F(700, size * 1.25); c.fillText(d.L.aff, W / 2, y); c.font = F(500, size); c.fillText(d.foot, W / 2, y + size * 1.6); }
 
 export function renderPost(d, img, logo) {
   const W = 1080, H = 1350, cv = createCanvas(W, H), c = cv.getContext('2d');
-  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 165, 124); photo(c, img, 120, 230, 840, 640); lowSeal(c, d, 120, 810); nameLine(c, d, W, 935, 38); priceBlock(c, d, 90, 1040, 0.85, d.linkInBio ? 490 : 900); if (d.linkInBio) dealPill(c, d.L.bio, 600, 1010, 104); dealNumber(c, d, 604, 992, 44); handlePill(c, d, logo, W, 1195, 64); disclaimer(c, d, W, 1296, 24);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 165, 124); photo(c, img, 120, 230, 840, 640); lowSeal(c, d, 120, 810); nameLine(c, d, W, 935, 38); priceBlock(c, d, 90, 1040, 0.85, d.linkInBio ? 490 : 900); if (d.linkInBio) dealPill(c, d.L.bio, 600, 1010, 104); handlePill(c, d, logo, W, 1195, 64); disclaimer(c, d, W, 1296, 24);
   return cv.toBuffer('image/jpeg', 92);
 }
 // No stories automático a API não põe a figurinha de link, então a arte pode dizer "link in bio" (config.json > linkInBio).
 export function renderStory(d, img, logo) {
   const W = 1080, H = 1920, cv = createCanvas(W, H), c = cv.getContext('2d');
-  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 380, 150); photo(c, img, 90, 450, 900, 730); lowSeal(c, d, 110, 1110); nameLine(c, d, W, 1255, 42); priceBlock(c, d, 90, 1370, 1, d.linkInBio ? 500 : 900); if (d.linkInBio) dealPill(c, d.L.bio, 610, 1340, 120); dealNumber(c, d, 614, 1320, 52); handlePill(c, d, logo, W, 1620, 84); disclaimer(c, d, W, 1760, 26);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); head(c, d, W, 380, 150); photo(c, img, 90, 450, 900, 730); lowSeal(c, d, 110, 1110); nameLine(c, d, W, 1255, 42); priceBlock(c, d, 90, 1370, 1, d.linkInBio ? 500 : 900); if (d.linkInBio) dealPill(c, d.L.bio, 610, 1340, 120); handlePill(c, d, logo, W, 1620, 84); disclaimer(c, d, W, 1760, 26);
   return cv.toBuffer('image/jpeg', 92);
 }
 function tagsFor(d) { const t = (d.lang === 'en' ? ['#amazonfinds', '#amazoncanada', '#canadadeals'] : ['#promocoescanada', '#achadosamazon', '#brasileirosnocanada']).concat(d.S.tag, '#amazonca'); return [...new Set(t)].slice(0, 5).join(' '); }
@@ -88,15 +87,6 @@ function captionEN(d){const P=d.price.text,A=[d.foot,'#ad As an Amazon Associate
  else L=[`🔥 ${d.title} for ${P}`+(d.pct?` (${d.pct}% off)`:''),d.why,'',`👉 Link in bio and stories`,...A];
  return L.filter(x=>x!=null&&(d.linkInBio||!x.startsWith('👉 Link'))).join('\n').replace(/\n{3,}/g,'\n\n')+'\n\n'+tagsFor(d)}
 export function caption(d) {
-  const text = baseCaption(d);
-  if (!d.linkInBio || !d.n) return text;
-  // "Deal #N, link in bio": o número é o mesmo da página de ofertas.
-  const lines = text.split('\n'), line = d.lang === 'en' ? `👉 Deal #${d.n}, link in bio` : `👉 Oferta #${d.n}, link na bio`;
-  const i = lines.findIndex(l => l.startsWith('👉 Link'));
-  if (i >= 0) lines[i] = line; else lines.splice(lines.indexOf(d.foot), 0, line);
-  return lines.join('\n');
-}
-function baseCaption(d) {
   if (d.lang === 'en') return captionEN(d);
   const P=d.price.text;
   const tags = (d.lang === 'en' ? ['#amazonfinds', '#amazoncanada', '#canadadeals'] : ['#promocoescanada', '#achadosamazon', '#brasileirosnocanada']).concat(d.S.tag, '#amazonca');

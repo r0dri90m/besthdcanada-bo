@@ -6,7 +6,6 @@ on:
   workflow_dispatch:          # botão "Run workflow" para rodar na hora
 permissions:
   contents: write
-  pages: write
 jobs:
   postar:
     runs-on: ubuntu-latest
@@ -22,7 +21,3 @@ jobs:
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           IG_HANDLE: besthdcanada
-      - continue-on-error: true
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-        env:
-          GH_TOKEN: ${{ github.token }}

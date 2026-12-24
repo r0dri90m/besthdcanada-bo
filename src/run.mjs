@@ -3,7 +3,7 @@
 //      DRY_RUN=1 node src/run.mjs  (só gera as artes em public/, não manda nada)
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { nextNumber, pageEntry, update } from './page.mjs';
+import { execSync } from 'node:child_process';
 import { PRICE_STYLES, dealData, renderPost, renderStory, caption, loadImage } from './render.mjs';
 import { draftToBuffer } from './buffer.mjs';
 
@@ -28,8 +28,7 @@ for (const deal of due) {
   // O formato do preço alterna a cada oferta; "priceStyle" no deals.json escolhe um à mão.
   const saved = state[key] || (state[key] = {});
   saved.style = deal.priceStyle || saved.style || PRICE_STYLES[(Object.keys(state).length - 1) % PRICE_STYLES.length];
-  saved.n ||= nextNumber(state);
-  const d = dealData({ ...deal, priceStyle: saved.style, n: saved.n }, cfg);
+  const d = dealData({ ...deal, priceStyle: saved.style }, cfg);
   const img = await loadImage(deal.image_file ? path.join(root, deal.image_file) : Buffer.from(await (await fetch(safeUrl(deal.image))).arrayBuffer()));
   const files = {};
   if (deal.post !== false) { files.post = `public/${key}-post.jpg`; await fs.writeFile(path.join(root, files.post), renderPost(d, img, logo)); }
@@ -40,7 +39,6 @@ for (const deal of due) {
 if (DRY) process.exit(0);
 
 let failed = false;
-const pageItems = [];
 for (const { deal, key, d, files } of made) {
   const st = state[key] || {};
   try {
@@ -48,11 +46,11 @@ for (const { deal, key, d, files } of made) {
     if (files.post && !st.post) st.post = await draftToBuffer({ image: await fs.readFile(path.join(root, files.post)), filename: path.basename(files.post), caption: deal.caption || caption(d), type: 'post', altText: alt });
     if (files.story && !st.story) st.story = await draftToBuffer({ image: await fs.readFile(path.join(root, files.story)), filename: path.basename(files.story), type: 'story', altText: alt });
     st.done = true; st.at = new Date().toISOString();
-    if (deal.asin) pageItems.push(pageEntry(deal, d, cfg, st.n));
     console.log('Rascunho no Buffer:', d.title);
   } catch (e) { st.error = e.message; failed = true; console.error('Falhou:', d.title, e.message); }
   state[key] = st;
 }
-await update((s, add) => { Object.assign(s, state); pageItems.forEach(add); }, 'Ofertas enviadas ao Buffer');
+await fs.writeFile(statePath, JSON.stringify(state, null, 2));
+execSync('git add posted.json && (git diff --cached --quiet || (git commit -m "Ofertas enviadas ao Buffer" && git push))', { cwd: root, stdio: 'inherit' });
 // Erro deixa o robô vermelho no GitHub, e o GitHub te avisa por e-mail.
 if (failed) process.exitCode = 1;

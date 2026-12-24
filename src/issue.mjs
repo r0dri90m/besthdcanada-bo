@@ -2,9 +2,9 @@
 // gera as artes e cria os rascunhos no Buffer. Título "Teste: ..." faz tudo menos mandar ao Buffer.
 // O texto da issue é dado não confiável: só é lido como JSON e validado, nunca vai para o shell.
 import fs from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { PRICE_STYLES, SERIES, dealData, renderPost, renderStory, caption, loadImage } from './render.mjs';
 import { draftToBuffer } from './buffer.mjs';
-import { nextNumber, pageEntry, update } from './page.mjs';
 
 const OWNER = 'r0dri90m';
 const event = JSON.parse(await fs.readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -49,9 +49,19 @@ function readDeal() {
   return deal;
 }
 
-const message = `Oferta enviada ao Buffer (#${issue.number})`;
-const save = (key, entry) => update(state => { state[key] = entry; }, message);
-const style = (deal, state, entry) => deal.priceStyle || entry.style || PRICE_STYLES[Object.keys(state).length % PRICE_STYLES.length];
+// Grava só a nossa entrada em cima da versão mais nova do repositório.
+function git(...args) { execFileSync('git', args, { stdio: 'inherit' }); }
+async function save(key, entry) {
+  for (let i = 0; ; i++) {
+    git('fetch', '-q', 'origin', process.env.GITHUB_REF_NAME);
+    git('reset', '-q', '--hard', 'FETCH_HEAD');
+    const state = await readState();
+    state[key] = entry;
+    await fs.writeFile('posted.json', JSON.stringify(state, null, 2));
+    git('commit', '-qam', `Oferta enviada ao Buffer (#${issue.number})`);
+    try { git('push', '-q'); return; } catch (e) { if (i === 2) throw e; }
+  }
+}
 
 let key, entry;
 try {
@@ -65,10 +75,9 @@ try {
     process.exit(0);
   }
   key = mine.find(k => !state[k].done) || `${deal.asin}-${new Date().toISOString().slice(0, 10)}`;
-  // Reserva o número e o formato do preço antes de gerar a arte (várias issues podem rodar juntas).
-  const reserve = s => { const e = { ...s[key] }; e.style = style(deal, s, e); e.n ||= nextNumber(s); if (!DRY) s[key] = e; return e; };
-  entry = DRY ? reserve({ ...state }) : await update(reserve, `Reserva o número da oferta (#${issue.number})`);
-  const d = dealData({ ...deal, priceStyle: entry.style, n: entry.n }, cfg);
+  entry = { ...state[key] };
+  entry.style = deal.priceStyle || entry.style || PRICE_STYLES[Object.keys(state).length % PRICE_STYLES.length];
+  const d = dealData({ ...deal, priceStyle: entry.style }, cfg);
 
   const res = await fetch(deal.image);
   if (!res.ok) throw new Error('Não consegui baixar a foto: ' + res.status);
@@ -85,8 +94,8 @@ try {
   }
   entry.done = true;
   entry.at = new Date().toISOString();
-  await update((s, add) => { s[key] = entry; add(pageEntry(deal, d, cfg, entry.n)); }, message);
-  await finish(`Pronto: oferta **#${entry.n}** na [página de ofertas](https://r0dri90m.github.io/besthdcanada-bo/). post e story estão em **Drafts** no [Buffer](https://publish.buffer.com). Confira e publique.\n\nLink de afiliado (para o sticker **Link** do story):\n\n${link}`);
+  await save(key, entry);
+  await finish(`Pronto: post e story estão em **Drafts** no [Buffer](https://publish.buffer.com). Confira e publique.\n\nLink de afiliado (para o sticker **Link** do story):\n\n${link}`);
 } catch (e) {
   // Se só o post foi criado, guarda para não duplicar na próxima tentativa.
   if (entry?.post && !entry.done) await save(key, entry).catch(() => {});
