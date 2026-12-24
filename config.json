@@ -2,7 +2,7 @@
   "handle": "@besthdcanada",
   "lang": "en",
   "logo": "logo.png",
-  "linkInBio": false,
+  "linkInBio": true,
   "amazonTag": "besthotdea095-20",
   "maxPerRun": 3
 }

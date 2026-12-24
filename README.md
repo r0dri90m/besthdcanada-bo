@@ -32,9 +32,10 @@ Por enquanto roda só pelo botão "Run workflow". O agendamento de hora em hora 
   - **Commit changes**. Na próxima rodada, os rascunhos aparecem no Buffer.
 - **Formato do preço:** alterna sozinho a cada oferta: "~$45", "Under $45", "Only $44.99" e "$44.99". Para escolher um, ponha `priceStyle` no bloco da oferta: `approx`, `under`, `only` ou `exact`.
 - **Direto da Amazon:** o favorito "Oferta → Buffer" (botão no Gerador de ofertas) abre uma issue preenchida. Clique em **Create**: o robô (`.github/workflows/oferta.yml`) cria os rascunhos e fecha a issue com o link de afiliado. Só vale para issues do dono do repositório.
+- **Página da bio:** `docs/` (GitHub Pages) lista as ofertas numeradas em https://r0dri90m.github.io/besthdcanada-bo/. Cada oferta enviada pelo favorito entra sozinha. Para tirar uma, apague o bloco dela em `docs/deals.json`.
 - **Atalho:** o favorito "Oferta → Gerador" copia `asin`, `title`, `price`, `old` e `imgUrl` (use esse como `image`).
 - **Trocar a logo:** substitua `logo.png` (quadrada).
-- **"Link in bio":** está desligado na arte e na legenda. Para religar, mude `linkInBio` para `true` no `config.json`.
+- **"Link in bio":** está ligado na arte e na legenda ("Deal #N, link in bio"). Para desligar, mude `linkInBio` para `false` no `config.json`.
 - **Stories e link:** se quiser a figurinha de link, publique o stories pelo app do Instagram com a arte do Gerador.
 - **Plano grátis do Buffer:** até 600 chamadas por dia e uma chave de API. Cada oferta usa umas 6 chamadas, então sobra muito. O grátis também limita quantos posts ficam na fila por canal: aprove ou apague os rascunhos para não encher.
 - **Chave vencida ou apagada:** o robô fica vermelho com "Chave do Buffer recusada". Crie outra e atualize o secret.
