@@ -1,9 +1,7 @@
-// Lista de ofertas e envio ao robô. A chave do GitHub fica só no armazenamento da extensão:
-// as páginas da Amazon não têm acesso a ela.
-const REPO = 'r0dri90m/besthdcanada-bo';
+// Lista de ofertas. O envio ao GitHub é feito pelo background.js, sem chave.
 const $ = id => document.getElementById(id);
 const store = chrome.storage.local;
-let list = [], key = '', sent = 0;
+let list = [], sent = 0;
 
 // Roda dentro da página do produto e só devolve os dados da oferta.
 function readProduct() {
@@ -22,7 +20,6 @@ src=src.replace(/\/images\/W\/[^/]+\/images\//,'/images/');
 return {asin,title:t('#productTitle').slice(0,200),price,old,image:src};
 }
 
-const body = items => '[\n' + items.map(x => JSON.stringify({ asin: x.asin, title: x.title, price: x.price, old: x.old, series: 'hot', why: '', image: x.image })).join(',\n') + '\n]';
 const note = (text, url) => {
   $('note').textContent = text;
   if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.textContent = ' Ver resultado'; $('note').appendChild(a); }
@@ -43,47 +40,27 @@ function draw() {
   $('send').hidden = $('clear').hidden = !list.length;
   $('send').textContent = `Mandar ${n} ao Buffer`;
   $('done').hidden = !sent;
-  $('keystate').textContent = key ? 'Chave do GitHub: salva ✓' : 'Chave do GitHub: não salva (vai abrir o GitHub)';
 }
 
-$('send').onclick = async () => {
-  const items = list.slice(0, 10), title = `Oferta: ${items.length} ofertas`;
-  if (!key) { // sem chave: caminho antigo, com o botão Create
-    sent = items.length; await store.set({ sent }); draw();
-    chrome.tabs.create({ url: `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body(items))}` });
-    return;
-  }
-  $('send').disabled = true; note('Enviando...');
-  try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/issues`, {
-      method: 'POST', headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json' }, body: JSON.stringify({ title, body: body(items) }),
-    });
-    if (res.status === 401) throw new Error('A chave venceu ou está errada. Crie outra e salve aqui.');
-    if (res.status === 403 || res.status === 404) throw new Error('A chave não tem permissão de Issues neste repositório.');
-    if (res.status !== 201) throw new Error('O GitHub respondeu ' + res.status + '.');
-    const issue = await res.json(), ids = new Set(items.map(x => x.asin));
-    await setList(list.filter(x => !ids.has(x.asin)));
-    note(`${items.length} enviada(s). Os rascunhos aparecem no Buffer em alguns minutos.`, issue.html_url);
-  } catch (e) { note('Não foi: ' + e.message + ' A lista continua aqui.'); }
-  $('send').disabled = false;
-};
+$('send').onclick = () => { $('send').disabled = true; note('Enviando...'); chrome.runtime.sendMessage('send'); };
+// O background avisa pelo armazenamento o que aconteceu.
+chrome.storage.onChanged.addListener(c => {
+  if (c.list) list = c.list.newValue || [];
+  if (c.sent) sent = c.sent.newValue || 0;
+  draw();
+  if (c.note) { note(c.note.newValue, c.link?.newValue); if (c.note.newValue !== 'Enviando...') $('send').disabled = false; }
+});
 $('done').onclick = () => { const n = sent; sent = 0; store.remove('sent'); setList(list.slice(n)); };
 $('clear').onclick = () => {
   if ($('clear').dataset.ok) { delete $('clear').dataset.ok; $('clear').textContent = 'Limpar lista'; sent = 0; store.remove('sent'); setList([]); }
   else { $('clear').dataset.ok = 1; $('clear').textContent = 'Clique de novo para apagar tudo'; }
 };
-$('savekey').onclick = async () => {
-  const v = $('key').value.trim();
-  if (!v.startsWith('github_pat_')) return note('Essa não parece a chave certa: ela começa com github_pat_');
-  key = v; $('key').value = ''; await store.set({ key }); note('Chave salva.'); draw();
-};
-$('delkey').onclick = async () => { key = ''; await store.remove('key'); note('Chave apagada deste navegador.'); draw(); };
-
 // Abrir a extensão numa página de produto já junta a oferta.
 (async () => {
-  const saved = await store.get(['list', 'key', 'sent']);
+  const saved = await store.get(['list', 'sent']);
+  store.remove('key'); // chave da versão anterior, se existir
   sent = saved.sent || 0;
-  list = saved.list || []; key = saved.key || '';
+  list = saved.list || [];
   draw();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   let item = null;

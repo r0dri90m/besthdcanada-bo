@@ -33,7 +33,7 @@ Por enquanto roda só pelo botão "Run workflow". O agendamento de hora em hora 
 - **Formato do preço:** alterna sozinho a cada oferta: "~$45", "Under $45", "Only $44.99" e "$44.99". Para escolher um, ponha `priceStyle` no bloco da oferta: `approx`, `under`, `only` ou `exact`.
 - **Direto da Amazon:** o favorito "Oferta → Buffer" (botão no Gerador de ofertas) abre uma issue preenchida. Clique em **Create**: o robô (`.github/workflows/oferta.yml`) cria os rascunhos e fecha a issue com o link de afiliado. Só vale para issues do dono do repositório.
 - **Várias de uma vez:** o favorito "Juntar ofertas" guarda cada produto numa lista e manda até 10 numa issue só. Uma com erro não para as outras.
-- **Sem abrir o GitHub:** a extensão do Chrome/Edge em `extensao/` junta as ofertas e cria a issue sozinha, com uma chave fine-grained só deste repositório e só de Issues. A chave fica no armazenamento da extensão, nunca no código. Sem chave, ela abre o GitHub para você clicar em Create.
+- **Sem abrir o GitHub:** a extensão do Chrome/Edge em `extensao/` junta as ofertas, abre a nova issue já preenchida (com o seu login do GitHub), clica em Create e fecha a aba. Não usa chave. Se não conseguir clicar, a aba fica aberta e a lista continua.
 - **Atalho:** o favorito "Oferta → Gerador" copia `asin`, `title`, `price`, `old` e `imgUrl` (use esse como `image`).
 - **Trocar a logo:** substitua `logo.png` (quadrada).
 - **"Link in bio":** está desligado na arte e na legenda. Para religar, mude `linkInBio` para `true` no `config.json`.

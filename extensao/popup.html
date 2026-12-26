@@ -7,7 +7,6 @@ body{width:320px;margin:0;padding:14px;font:14px system-ui;color:#141414}
 button{font:700 14px system-ui;border:0;border-radius:999px;cursor:pointer;background:#eee;padding:6px 10px}
 .big{display:block;width:100%;margin-top:8px;padding:10px}
 #send{background:#e8322b;color:#fff}
-input{width:100%;box-sizing:border-box;padding:8px;margin:6px 0}
 [hidden]{display:none!important}
 </style>
 <strong id="title"></strong>
@@ -16,10 +15,4 @@ input{width:100%;box-sizing:border-box;padding:8px;margin:6px 0}
 <button id="send" class="big" type="button">Mandar ao Buffer</button>
 <button id="done" class="big" type="button" hidden>Já cliquei em Create: tirar da lista</button>
 <button id="clear" class="big" type="button">Limpar lista</button>
-<details>
-  <summary id="keystate">Chave do GitHub</summary>
-  <input id="key" type="password" placeholder="Cole a chave aqui (github_pat_...)" autocomplete="off">
-  <button id="savekey" type="button">Salvar chave</button>
-  <button id="delkey" type="button">Apagar chave</button>
-</details>
 <script src="popup.js"></script>
