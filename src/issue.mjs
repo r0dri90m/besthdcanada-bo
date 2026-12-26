@@ -20,16 +20,19 @@ async function github(method, path, body) {
   });
   if (!res.ok) throw new Error('GitHub: ' + res.status);
 }
-async function finish(message) {
-  console.log(message);
-  await github('POST', '/comments', { body: message });
-  await github('PATCH', '', { state: 'closed' });
+function readList() {
+  const body = issue.body || '';
+  const start = body.search(/[[{]/);
+  const end = body.lastIndexOf(body[start] === '[' ? ']' : '}');
+  let data;
+  try { data = JSON.parse(body.slice(start, end + 1)); } catch { throw new Error('Não consegui ler os dados. Não apague as chaves, colchetes nem aspas.'); }
+  const list = Array.isArray(data) ? data : [data];
+  if (!list.length || list.length > 10) throw new Error('Mande de 1 a 10 ofertas por vez.');
+  return list;
 }
 
-function readDeal() {
-  const body = issue.body || '';
-  let raw;
-  try { raw = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1)); } catch { throw new Error('Não consegui ler os dados. Não apague as chaves { } nem as aspas.'); }
+function readDeal(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Oferta vazia.');
   const str = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   const price = v => { const n = parseFloat(str(v, 30).replace(/[^0-9.]/g, '')); return n > 0 && n < 100000 ? n.toFixed(2) : ''; };
   const deal = {
@@ -63,43 +66,56 @@ async function save(key, entry) {
   }
 }
 
-let key, entry;
-try {
-  const deal = readDeal();
-  const link = `https://www.amazon.ca/dp/${deal.asin}?tag=${encodeURIComponent(cfg.amazonTag)}`;
-  const state = await readState();
-  const mine = Object.keys(state).filter(k => k.startsWith(deal.asin + '-'));
-  const recent = mine.find(k => state[k].done && Date.now() - Date.parse(state[k].at) < 7 * 864e5);
-  if (recent && !DRY) {
-    await finish(`Essa oferta já foi enviada em ${state[recent].at.slice(0, 10)}, então não criei outra.\n\nLink de afiliado: ${link}`);
-    process.exit(0);
-  }
-  key = mine.find(k => !state[k].done) || `${deal.asin}-${new Date().toISOString().slice(0, 10)}`;
-  entry = { ...state[key] };
-  entry.style = deal.priceStyle || entry.style || PRICE_STYLES[Object.keys(state).length % PRICE_STYLES.length];
-  const d = dealData({ ...deal, priceStyle: entry.style }, cfg);
+// Trata uma oferta e devolve o texto do resultado. Erro em uma não para as outras.
+async function send(raw) {
+  let key, entry;
+  try {
+    const deal = readDeal(raw);
+    const link = `https://www.amazon.ca/dp/${deal.asin}?tag=${encodeURIComponent(cfg.amazonTag)}`;
+    const state = await readState();
+    const mine = Object.keys(state).filter(k => k.startsWith(deal.asin + '-'));
+    const recent = mine.find(k => state[k].done && Date.now() - Date.parse(state[k].at) < 7 * 864e5);
+    if (recent && !DRY) return `⏭️ **${deal.title}**: já enviada em ${state[recent].at.slice(0, 10)}, não criei outra. ${link}`;
+    key = mine.find(k => !state[k].done) || `${deal.asin}-${new Date().toISOString().slice(0, 10)}`;
+    entry = { ...state[key] };
+    entry.style = deal.priceStyle || entry.style || PRICE_STYLES[Object.keys(state).length % PRICE_STYLES.length];
+    const d = dealData({ ...deal, priceStyle: entry.style }, cfg);
 
-  const res = await fetch(deal.image);
-  if (!res.ok) throw new Error('Não consegui baixar a foto: ' + res.status);
-  const img = await loadImage(Buffer.from(await res.arrayBuffer()));
-  const logo = cfg.logo ? await loadImage(cfg.logo).catch(() => null) : null;
-  const art = { post: renderPost(d, img, logo), story: renderStory(d, img, logo) };
-  if (DRY) {
-    await finish(`Teste OK: li a oferta e gerei as artes. Nada foi para o Buffer.\n\nLegenda:\n\n~~~\n${caption(d)}\n~~~\n\nLink de afiliado: ${link}`);
-    process.exit(0);
+    const res = await fetch(deal.image);
+    if (!res.ok) throw new Error('Não consegui baixar a foto: ' + res.status);
+    const img = await loadImage(Buffer.from(await res.arrayBuffer()));
+    const logo = cfg.logo ? await loadImage(cfg.logo).catch(() => null) : null;
+    const art = { post: renderPost(d, img, logo), story: renderStory(d, img, logo) };
+    if (DRY) return `✅ **${d.title}** (teste, nada foi para o Buffer)\n\n~~~\n${caption(d)}\n~~~\n${link}`;
+    const altText = `${d.title} ${d.price.text}`;
+    for (const type of ['post', 'story']) {
+      entry[type] ||= await draftToBuffer({ image: art[type], filename: `${key}-${type}.jpg`, caption: caption(d), type, altText });
+    }
+    entry.done = true;
+    entry.at = new Date().toISOString();
+    await save(key, entry);
+    return `✅ **${d.title}**\nLink para o sticker do story: ${link}`;
+  } catch (e) {
+    // Se só o post foi criado, guarda para não duplicar na próxima tentativa.
+    if (entry?.post && !entry.done) await save(key, entry).catch(() => {});
+    failed = true;
+    console.error(e.message);
+    return `❌ **${String(raw?.title || raw?.asin || 'oferta').replace(/[^\p{L}\p{N} .,'-]/gu, '').slice(0, 80)}**: ${String(e.message).slice(0, 300)}`;
   }
-  const altText = `${d.title} ${d.price.text}`;
-  for (const type of ['post', 'story']) {
-    entry[type] ||= await draftToBuffer({ image: art[type], filename: `${key}-${type}.jpg`, caption: caption(d), type, altText });
-  }
-  entry.done = true;
-  entry.at = new Date().toISOString();
-  await save(key, entry);
-  await finish(`Pronto: post e story estão em **Drafts** no [Buffer](https://publish.buffer.com). Confira e publique.\n\nLink de afiliado (para o sticker **Link** do story):\n\n${link}`);
+}
+
+let failed = false;
+try {
+  const results = [];
+  for (const raw of readList()) results.push(await send(raw));
+  const message = `${results.join('\n\n')}\n\n` + (failed
+    ? 'Para tentar de novo as que falharam, clique em **Close issue** e depois em **Reopen issue**. As que já foram não se repetem.'
+    : DRY ? 'Teste OK.' : 'Pronto: os rascunhos estão em **Drafts** no [Buffer](https://publish.buffer.com). Confira e publique.');
+  console.log(message);
+  await github('POST', '/comments', { body: message });
+  if (failed) process.exitCode = 1; else await github('PATCH', '', { state: 'closed' });
 } catch (e) {
-  // Se só o post foi criado, guarda para não duplicar na próxima tentativa.
-  if (entry?.post && !entry.done) await save(key, entry).catch(() => {});
-  await github('POST', '/comments', { body: `Não deu certo: ${String(e.message).slice(0, 300)}\n\nCorrija o texto se for o caso, clique em **Close issue** e depois em **Reopen issue** para tentar de novo.` });
+  await github('POST', '/comments', { body: `Não deu certo: ${String(e.message).slice(0, 300)}` });
   console.error(e.message);
   process.exitCode = 1;
 }
