@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Best Hot Deals: juntar ofertas",
+  "description": "Junta produtos da amazon.ca e manda ao robô, que cria rascunhos no Buffer.",
+  "version": "1.0",
+  "icons": { "128": "icon.png" },
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://api.github.com/*"]
+}
