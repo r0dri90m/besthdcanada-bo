@@ -23,9 +23,13 @@ async function github(method, path, body) {
 function readList() {
   const body = issue.body || '';
   const start = body.search(/[[{]/);
-  const end = body.lastIndexOf(body[start] === '[' ? ']' : '}');
+  // Tenta do último fecho para trás: pode haver texto depois do bloco de dados.
+  const close = body[start] === '[' ? ']' : '}';
   let data;
-  try { data = JSON.parse(body.slice(start, end + 1)); } catch { throw new Error('Não consegui ler os dados. Não apague as chaves, colchetes nem aspas.'); }
+  for (let end = body.lastIndexOf(close); end > start && !data; end = body.lastIndexOf(close, end - 1)) {
+    try { data = JSON.parse(body.slice(start, end + 1)); } catch { /* tenta o anterior */ }
+  }
+  if (!data) throw new Error('Não consegui ler os dados. Não apague as chaves, colchetes nem aspas.');
   const list = Array.isArray(data) ? data : [data];
   if (!list.length || list.length > 10) throw new Error('Mande de 1 a 10 ofertas por vez.');
   return list;
